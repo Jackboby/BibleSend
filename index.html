@@ -16,7 +16,7 @@
             background: #0d0d0d;
             color: #ffffff;
             margin: 0;
-            padding: 30px 20px;
+            padding: 20px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -26,15 +26,14 @@
             background: #1a1a1a;
             padding: 20px;
             border-radius: 12px;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
             justify-content: center;
-            max-width: 900px;
+            max-width: 1000px;
             width: 100%;
             border: 1px solid #333;
-            box-sizing: border-box;
         }
 
         input[type="text"] {
@@ -44,16 +43,7 @@
             background: #0f0f0f;
             color: #fff;
             flex-grow: 1;
-            font-size: 16px;
-            min-width: 200px;
-        }
-
-        input[type="color"] {
-            width: 50px;
-            height: 45px;
-            border: none;
-            background: none;
-            cursor: pointer;
+            min-width: 250px;
         }
 
         button {
@@ -64,80 +54,68 @@
             color: #fff;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
         }
 
-        button:hover { background: #444; }
-        button.primary { background: #FF6B6B; color: white; }
-        button#fetch-btn { background: var(--highlight-color); color: #111; }
+        button.primary { background: #FF6B6B; }
         
-        #loading {
-            width: 100%;
-            text-align: center;
-            display: none;
-            color: #888;
-            margin-top: 10px;
-        }
+        #loading { display: none; color: #888; width: 100%; text-align: center; margin-top: 5px; }
 
+        /* THE CANVAS */
         .preview-wrapper {
             width: 100%;
             max-width: 900px;
             position: relative;
-            overflow: hidden;
-            border-radius: 8px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
             background: #000;
+            border-radius: 4px;
+            overflow: hidden;
         }
 
         #photo-container {
             width: 1920px;
             height: 1080px;
             background: #121212;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: 100px 160px;
-            box-sizing: border-box;
-            transform-origin: top left;
             position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: top left;
         }
 
-        #verse-content-wrapper {
-            width: 100%;
+        /* THE SAFE ZONE (Margin-based box) */
+        .safe-zone {
+            width: 1500px; /* 1920 - 420px total horizontal margin */
+            height: 800px; /* 1080 - 280px total vertical margin */
             display: flex;
             flex-direction: column;
             justify-content: center;
-            /* No fixed height here to allow scrollHeight to measure accurately */
+            text-align: left;
+            border: 1px solid rgba(255,255,255,0.05); /* Subtle guide */
         }
 
         #verse-address {
-            font-size: 85px;
+            font-size: 70px;
             font-weight: 800;
-            margin-bottom: 40px;
-            font-family: "Georgia", serif;
             color: var(--highlight-color);
+            font-family: "Georgia", serif;
             text-transform: uppercase;
-            letter-spacing: 3px;
+            margin-bottom: 30px;
+            letter-spacing: 4px;
         }
 
         #verse-text {
-            font-size: 120px; 
-            line-height: 1.4;
             font-family: "Georgia", serif;
-            color: #e8e8e8;
+            color: #ececec;
+            line-height: 1.4;
             word-wrap: break-word;
         }
 
         .word {
             cursor: pointer;
             display: inline-block;
-            margin: 0 4px;
-            border-radius: 10px;
-            padding: 0 10px;
-            transition: all 0.1s ease;
+            margin-right: 12px;
+            border-radius: 8px;
+            padding: 2px 8px;
         }
-
-        .word:hover { background: rgba(255,255,255,0.1); }
 
         .word.highlighted {
             background-color: var(--highlight-bg) !important;
@@ -148,19 +126,18 @@
 <body>
 
     <div class="controls">
-        <input type="text" id="verse-input" placeholder="e.g. Genesis 1:1">
-        <button id="fetch-btn" onclick="fetchSpecificVerse()">Fetch</button>
+        <input type="text" id="verse-input" placeholder="e.g. Romans 8:28-30">
+        <button onclick="fetchSpecificVerse()" style="background: var(--highlight-color); color: #000;">Fetch</button>
         <button onclick="fetchRandomVerse()">Random</button>
-        <span style="border-left: 1px solid #444; margin: 0 10px;"></span>
-        <button onclick="shuffleColor()">Shuffle Color</button>
+        <button onclick="shuffleColor()">Shuffle</button>
         <input type="color" id="color-picker" oninput="applyTheme(this.value)">
         <button class="primary" onclick="downloadPhoto()">Download 16:9</button>
-        <div id="loading">Updating...</div>
+        <div id="loading">Gathering Scripture...</div>
     </div>
 
     <div class="preview-wrapper">
         <div id="photo-container">
-            <div id="verse-content-wrapper">
+            <div class="safe-zone">
                 <div id="verse-address">Philippians 4:13</div>
                 <div id="verse-text"></div>
             </div>
@@ -168,16 +145,9 @@
     </div>
 
     <script>
-        const colors = ["#FF6B6B", "#4ECDC4", "#FFE66D", "#A8E6CF", "#FFD3B6", "#9D4EDD", "#00bbf9", "#f15bb5", "#ff9f1c", "#2ec4b6"];
-        
-        const booksMap = {
-            "genesis": 1, "exodus": 2, "leviticus": 3, "numbers": 4, "deuteronomy": 5, "joshua": 6, "judges": 7, "ruth": 8, "1 samuel": 9, "2 samuel": 10, "1 kings": 11, "2 kings": 12, "1 chronicles": 13, "2 chronicles": 14, "ezra": 15, "nehemiah": 16, "esther": 17, "job": 18, "psalms": 19, "psalm": 19, "proverbs": 20, "ecclesiastes": 21, "song of solomon": 22, "isaiah": 23, "jeremiah": 24, "lamentations": 25, "ezekiel": 26, "daniel": 27, "hosea": 28, "joel": 29, "amos": 30, "obadiah": 31, "jonah": 32, "micah": 33, "nahum": 34, "habakkuk": 35, "zephaniah": 36, "haggai": 37, "zechariah": 38, "malachi": 39, "matthew": 40, "mark": 41, "luke": 42, "john": 43, "acts": 44, "romans": 45, "1 corinthians": 46, "2 corinthians": 47, "galatians": 48, "ephesians": 49, "philippians": 50, "colossians": 51, "1 thessalonians": 52, "2 thessalonians": 53, "1 timothy": 54, "2 timothy": 55, "titus": 56, "philemon": 57, "hebrews": 58, "james": 59, "1 peter": 60, "2 peter": 61, "1 john": 62, "2 john": 63, "3 john": 64, "jude": 65, "revelation": 66
-        };
-
-        const bookNamesMap = Object.entries(booksMap).reduce((acc, [key, val]) => {
-            acc[val] = key.charAt(0).toUpperCase() + key.slice(1);
-            return acc;
-        }, {});
+        const colors = ["#FF6B6B", "#4ECDC4", "#FFE66D", "#A8E6CF", "#9D4EDD", "#00bbf9", "#ff9f1c", "#2ec4b6"];
+        const booksMap = {"genesis":1,"exodus":2,"leviticus":3,"numbers":4,"deuteronomy":5,"joshua":6,"judges":7,"ruth":8,"1 samuel":9,"2 samuel":10,"1 kings":11,"2 kings":12,"1 chronicles":13,"2 chronicles":14,"ezra":15,"nehemiah":16,"esther":17,"job":18,"psalms":19,"psalm":19,"proverbs":20,"ecclesiastes":21,"song of solomon":22,"isaiah":23,"jeremiah":24,"lamentations":25,"ezekiel":26,"daniel":27,"hosea":28,"joel":29,"amos":30,"obadiah":31,"jonah":32,"micah":33,"nahum":34,"habakkuk":35,"zephaniah":36,"haggai":37,"zechariah":38,"malachi":39,"matthew":40,"mark":41,"luke":42,"john":43,"acts":44,"romans":45,"1 corinthians":46,"2 corinthians":47,"galatians":48,"ephesians":49,"philippians":50,"colossians":51,"1 thessalonians":52,"2 thessalonians":53,"1 timothy":54,"2 timothy":55,"titus":56,"philemon":57,"hebrews":58,"james":59,"1 peter":60,"2 peter":61,"1 john":62,"2 john":63,"3 john":64,"jude":65,"revelation":66};
+        const bookNamesMap = Object.entries(booksMap).reduce((acc,[k,v])=>{acc[v]=k.charAt(0).toUpperCase()+k.slice(1);return acc;},{});
 
         function applyTheme(color) {
             document.documentElement.style.setProperty('--highlight-color', color);
@@ -186,15 +156,8 @@
         }
 
         function shuffleColor() {
-            const newColor = colors[Math.floor(Math.random() * colors.length)];
-            applyTheme(newColor);
+            applyTheme(colors[Math.floor(Math.random() * colors.length)]);
         }
-
-        document.getElementById('verse-text').addEventListener('click', (e) => {
-            if (e.target.classList.contains('word')) {
-                e.target.classList.toggle('highlighted');
-            }
-        });
 
         function resizePreview() {
             const wrapper = document.querySelector('.preview-wrapper');
@@ -205,98 +168,74 @@
         }
         window.addEventListener('resize', resizePreview);
 
-        async function renderVerse(address, text) {
-            const addressEl = document.getElementById('verse-address');
+        function renderVerse(address, text) {
             const textEl = document.getElementById('verse-text');
+            document.getElementById('verse-address').innerText = address;
             
-            addressEl.innerText = address;
+            const cleanText = text.replace(/<[^>]+>/g, '').trim();
+            const charCount = cleanText.length;
 
-            const temp = document.createElement('div');
-            temp.innerHTML = text;
-            const rawText = temp.textContent || temp.innerText || "";
-            const words = rawText.trim().split(/\s+/);
-            textEl.innerHTML = words.map(w => `<span class="word">${w}</span>`).join(' ');
-
-            // Wait for paint then scale
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    fitTextToContainer();
-                });
-            });
-        }
-
-        function fitTextToContainer() {
-            const container = document.getElementById('photo-container');
-            const wrapper = document.getElementById('verse-content-wrapper');
-            const textElement = document.getElementById('verse-text');
+            // Simplified Font Scaling based on "Safe Zone" Area
+            // Very short: ~110px | Medium: ~75px | Long (3+ verses): ~45px
+            let fontSize = 110;
+            if (charCount > 100) fontSize = 85;
+            if (charCount > 250) fontSize = 65;
+            if (charCount > 500) fontSize = 48;
+            if (charCount > 800) fontSize = 38;
             
-            // Available height is total height (1080) minus padding (200 total)
-            const MAX_HEIGHT = 880; 
-            
-            // 1. Reset to a large starting size
-            let fontSize = 120;
-            textElement.style.fontSize = fontSize + 'px';
-            
-            // 2. Shrink only if the wrapper exceeds the allowed height
-            // Using offsetHeight on the inner wrapper to see how much space the content actually takes
-            while (wrapper.offsetHeight > MAX_HEIGHT && fontSize > 24) {
-                fontSize -= 2;
-                textElement.style.fontSize = fontSize + 'px';
-            }
+            textEl.style.fontSize = fontSize + 'px';
+            textEl.innerHTML = cleanText.split(/\s+/).map(w => `<span class="word">${w}</span>`).join(' ');
         }
 
         async function fetchSpecificVerse() {
             const input = document.getElementById('verse-input').value.trim();
-            const match = input.match(/^(.+?)\s+(\d+):(\d+)$/);
-            if (!match) return alert("Format: John 3:16");
+            const match = input.match(/^(.+?)\s+(\d+):(\d+)(?:\s*-\s*(\d+))?$/);
+            if (!match) return alert("Use format: John 3:16 or John 3:16-18");
             
             const bookId = booksMap[match[1].toLowerCase()];
-            if (!bookId) return alert("Book not recognized.");
+            if (!bookId) return alert("Book not found.");
 
-            toggleLoading(true);
+            document.getElementById('loading').style.display = 'block';
             try {
                 const res = await fetch(`https://bolls.life/get-text/ESV/${bookId}/${match[2]}/`);
                 const data = await res.json();
-                const verseData = data.find(v => v.verse == match[3]);
-                if (verseData) {
-                    await renderVerse(`${bookNamesMap[bookId]} ${match[2]}:${match[3]}`, verseData.text);
+                const start = parseInt(match[3]);
+                const end = match[4] ? parseInt(match[4]) : start;
+                
+                const verses = data.filter(v => v.verse >= start && v.verse <= end);
+                if (verses.length > 0) {
+                    renderVerse(`${bookNamesMap[bookId]} ${match[2]}:${start}${match[4] ? '-'+end : ''}`, verses.map(v => v.text).join(' '));
                     shuffleColor();
-                } else { alert("Verse not found."); }
-            } catch (err) { alert("API Error."); } 
-            finally { toggleLoading(false); }
+                } else { alert("Verses not found."); }
+            } catch (e) { alert("API Error."); }
+            finally { document.getElementById('loading').style.display = 'none'; }
         }
 
         async function fetchRandomVerse() {
-            toggleLoading(true);
+            document.getElementById('loading').style.display = 'block';
             try {
                 const res = await fetch(`https://bolls.life/get-random-verse/ESV/`);
                 const data = await res.json();
-                await renderVerse(`${bookNamesMap[data.book]} ${data.chapter}:${data.verse}`, data.text);
+                renderVerse(`${bookNamesMap[data.book]} ${data.chapter}:${data.verse}`, data.text);
                 shuffleColor();
-            } catch (err) { alert("API Error."); } 
-            finally { toggleLoading(false); }
+            } catch (e) { alert("API Error."); }
+            finally { document.getElementById('loading').style.display = 'none'; }
         }
 
-        function toggleLoading(show) {
-            document.getElementById('loading').style.display = show ? 'block' : 'none';
-        }
+        document.getElementById('verse-text').addEventListener('click', (e) => {
+            if (e.target.classList.contains('word')) e.target.classList.toggle('highlighted');
+        });
 
         async function downloadPhoto() {
             const container = document.getElementById('photo-container');
             const originalTransform = container.style.transform;
             container.style.transform = 'none';
-            
-            try {
-                const canvas = await html2canvas(container, { 
-                    width: 1920, height: 1080, scale: 1, useCORS: true, backgroundColor: "#121212" 
-                });
-                const link = document.createElement('a');
-                link.download = `BibleVerse.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            } finally {
-                container.style.transform = originalTransform;
-            }
+            const canvas = await html2canvas(container, { width: 1920, height: 1080, scale: 1, useCORS: true });
+            const link = document.createElement('a');
+            link.download = `BibleVerse_16x9.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            container.style.transform = originalTransform;
         }
 
         window.onload = () => {
